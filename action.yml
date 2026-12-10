@@ -40,6 +40,12 @@ inputs:
     description: Set to true to upload the installers but leave the release as a draft.
     required: false
     default: "false"
+  public:
+    description: >-
+      Set to true to make the release public: anyone may download it from the product's public
+      links (in live mode), and plugins in trial are offered its installers.
+    required: false
+    default: "false"
   sparkle-key:
     description: >-
       Your Sparkle EdDSA private key, the base64 text that Sparkle's generate_keys -x exports, to sign
@@ -49,7 +55,7 @@ inputs:
   cli-version:
     description: The afterglow CLI version to run. Defaults to the version this release of the Action was made with.
     required: false
-    default: "0.1.0"
+    default: "0.2.0"
   api-url:
     description: The Afterglow API URL. Defaults to https://api.afterglow.audio.
     required: false
@@ -78,4 +84,5 @@ runs:
         INPUT_NOTES_FILE: ${{ inputs.notes-file }}
         INPUT_DATE: ${{ inputs.date }}
         INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_PUBLIC: ${{ inputs.public }}
       run: '"$GITHUB_ACTION_PATH/publish.sh"'

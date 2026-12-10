@@ -30,6 +30,11 @@ If you build the Windows and macOS installers in separate jobs, collect them int
 `actions/upload-artifact` and `actions/download-artifact`, then run this Action once with all of
 them, since a release is published with exactly the files you give it.
 
+Before a release is published, Afterglow reads each uploaded installer back and checks its
+SHA-256, so the step waits for those checks (a few minutes for the largest installers). If a check
+fails, the step fails with the reason and the release stays a draft; run the workflow again to
+upload that installer anew. With `draft: true` the step doesn't wait.
+
 ## Inputs
 
 | Input | |
@@ -42,6 +47,7 @@ them, since a release is published with exactly the files you give it.
 | `notes-file` | A plain text file of release notes. |
 | `date` | The date compiled into the build, as `YYYY-MM-DD`. Defaults to today. |
 | `draft` | Set to `true` to upload the installers but leave the release as a draft. |
+| `public` | Set to `true` to make the release public: anyone may download it from the product's public links (in live mode), and plugins in trial are offered its installers. |
 | `sparkle-key` | Your Sparkle EdDSA private key, from a secret, to sign macOS installers for Sparkle updates. |
 | `cli-version` | The afterglow CLI version to run. Defaults to the version this release of the Action was made with. |
 | `api-url` | The Afterglow API URL. Defaults to `https://api.afterglow.audio`. |

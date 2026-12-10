@@ -22,6 +22,14 @@ false | "") ;;
 	exit 1
 	;;
 esac
+case "${INPUT_PUBLIC:-false}" in
+true) args+=(--public) ;;
+false | "") ;;
+*)
+	echo "::error::public must be true or false, got ${INPUT_PUBLIC}" >&2
+	exit 1
+	;;
+esac
 args+=(--)
 
 count=0
