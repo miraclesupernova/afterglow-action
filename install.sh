@@ -8,7 +8,7 @@
 # and a changed release can't pass. For any other version they come from
 # the release's SHA256SUMS, which only proves the download wasn't corrupted.
 #
-# AFTERGLOW_CLI_VERSION   the version to install, such as 0.1.0
+# AFTERGLOW_CLI_VERSION   the version to install, such as 1.0.0
 # AFTERGLOW_CLI_BASE_URL  where the releases are, by default the CLI's
 #                         GitHub releases: <base>/v<version>/<archive>
 set -euo pipefail
@@ -17,7 +17,13 @@ version=${AFTERGLOW_CLI_VERSION:?the CLI version is required}
 base=${AFTERGLOW_CLI_BASE_URL:-https://github.com/miraclesupernova/afterglow-cli/releases/download}
 here=$(cd "$(dirname "$0")" && pwd)
 if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-	echo "::error::cli-version must be a version like 0.1.0, got $version" >&2
+	echo "::error::cli-version must be a version like 1.0.0, got $version" >&2
+	exit 1
+fi
+
+# publish.sh needs --json and the other flags that came with 1.0.0.
+if [ "${version%%.*}" = 0 ]; then
+	echo "::error::this Action needs CLI 1.0.0 or later, got $version; leave cli-version out to use the one it was made with" >&2
 	exit 1
 fi
 
@@ -61,20 +67,24 @@ if [ ! -f "$sums" ]; then
 	fetch "$base/v$version/SHA256SUMS" "$sums"
 fi
 want=$(awk -v f="$archive" '$2 == f || $2 == "*" f { print $1 }' "$sums" | sort -u)
+# From stdin, not by name: sha256sum starts the line with a backslash when the
+# name has one, as RUNNER_TEMP does on Windows.
 if command -v sha256sum >/dev/null; then
-	got=$(sha256sum "$dir/$archive" | awk '{ print $1 }')
+	got=$(sha256sum <"$dir/$archive" | awk '{ print $1 }')
 else
-	got=$(shasum -a 256 "$dir/$archive" | awk '{ print $1 }')
+	got=$(shasum -a 256 <"$dir/$archive" | awk '{ print $1 }')
 fi
 if [ -z "$want" ] || [ "$want" != "$got" ]; then
 	echo "::error::$archive doesn't match its expected SHA-256, so it was not installed" >&2
 	exit 1
 fi
 
+# Only the program: the folder goes on PATH.
 if [ "$ext" = zip ]; then
-	unzip -oq "$dir/$archive" -d "$dir"
+	# Git Bash has no unzip, and its tar can't read a zip; Windows' own can.
+	(cd "$dir" && "${SYSTEMROOT:-/c/Windows}/System32/tar.exe" -xf "$archive" "$exe")
 else
-	tar -xzf "$dir/$archive" -C "$dir"
+	tar -xzf "$dir/$archive" -C "$dir" "$exe"
 fi
 "$dir/$exe" version
 echo "$dir" >>"${GITHUB_PATH:?}"

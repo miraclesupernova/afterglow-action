@@ -7,7 +7,7 @@ branding:
 
 inputs:
   api-key:
-    description: A secret key, or a restricted key with releases:write. Keep it in a repository secret.
+    description: A secret key, or a restricted key with releases:read and releases:write. Keep it in a repository secret.
     required: true
   product:
     description: The product's ID (prd_...).
@@ -16,8 +16,9 @@ inputs:
     description: >-
       The installers to upload, one glob per line, such as dist/*.pkg. Add @platform[/arch]
       when the extension doesn't give the platform, or to set the architecture, as in
-      dist/*.zip@macos.
-    required: true
+      dist/*.zip@macos. Required, except with existing-draft.
+    required: false
+    default: ""
   version:
     description: >-
       The release's version, such as 1.4.0. Required unless the workflow runs for a pushed tag,
@@ -33,19 +34,32 @@ inputs:
     required: false
     default: ""
   date:
-    description: The date compiled into the build, as YYYY-MM-DD. Defaults to today.
+    description: The date compiled into the build, as YYYY-MM-DD. Defaults to the day the draft is made, in UTC.
     required: false
     default: ""
   draft:
     description: Set to true to upload the installers but leave the release as a draft.
     required: false
     default: "false"
+  keep-others:
+    description: >-
+      Set to true, with draft, to add these installers to the draft and keep the ones other jobs
+      uploaded. Without it, the release ends up with exactly the files given.
+    required: false
+    default: "false"
+  existing-draft:
+    description: >-
+      Set to true to publish the version's draft with the installers it has, once every job has
+      uploaded. Takes no files.
+    required: false
+    default: "false"
   public:
     description: >-
       Set to true to make the release public: anyone may download it from the product's public
-      links (in live mode), and plugins in trial are offered its installers.
+      links (in live mode), and plugins in trial are offered its installers. Set to false to
+      make it private. Left out, a release keeps what it has; a new one is private.
     required: false
-    default: "false"
+    default: ""
   sparkle-key:
     description: >-
       Your Sparkle EdDSA private key, the base64 text that Sparkle's generate_keys -x exports, to sign
@@ -53,13 +67,24 @@ inputs:
     required: false
     default: ""
   cli-version:
-    description: The afterglow CLI version to run. Defaults to the version this release of the Action was made with.
+    description: The afterglow CLI version to run, 1.0.0 or later. Defaults to the version this release of the Action was made with.
     required: false
-    default: "0.3.1"
+    default: "1.0.0"
   api-url:
     description: The Afterglow API URL. Defaults to https://api.afterglow.audio.
     required: false
     default: ""
+
+outputs:
+  release-id:
+    description: The release's ID (rel_...).
+    value: ${{ steps.publish.outputs.release-id }}
+  version:
+    description: The release's version, such as 1.4.0.
+    value: ${{ steps.publish.outputs.version }}
+  state:
+    description: published, or draft.
+    value: ${{ steps.publish.outputs.state }}
 
 runs:
   using: composite
@@ -72,11 +97,12 @@ runs:
         AFTERGLOW_CLI_VERSION: ${{ inputs.cli-version }}
       run: '"$GITHUB_ACTION_PATH/install.sh"'
     - name: Publish the release
+      id: publish
       shell: bash
       env:
         AFTERGLOW_API_KEY: ${{ inputs.api-key }}
-        AFTERGLOW_API_URL: ${{ inputs.api-url }}
-        AFTERGLOW_SPARKLE_KEY: ${{ inputs.sparkle-key }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_SPARKLE_KEY: ${{ inputs.sparkle-key }}
         INPUT_PRODUCT: ${{ inputs.product }}
         INPUT_FILES: ${{ inputs.files }}
         INPUT_VERSION: ${{ inputs.version }}
@@ -84,5 +110,7 @@ runs:
         INPUT_NOTES_FILE: ${{ inputs.notes-file }}
         INPUT_DATE: ${{ inputs.date }}
         INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_KEEP_OTHERS: ${{ inputs.keep-others }}
+        INPUT_EXISTING_DRAFT: ${{ inputs.existing-draft }}
         INPUT_PUBLIC: ${{ inputs.public }}
       run: '"$GITHUB_ACTION_PATH/publish.sh"'
