@@ -55,7 +55,7 @@ inputs:
   cli-version:
     description: The afterglow CLI version to run. Defaults to the version this release of the Action was made with.
     required: false
-    default: "0.2.0"
+    default: "0.3.0"
   api-url:
     description: The Afterglow API URL. Defaults to https://api.afterglow.audio.
     required: false
